@@ -47,7 +47,11 @@ public sealed class GitHubService(ILogger<GitHubService> logger)
         var owner = repoParts[0];
         var repo = repoParts[1];
 
-        var client = new GitHubClient(new ProductHeaderValue("pr-sentry-action"))
+        // GITHUB_API_URL is set by the runner and differs on GitHub Enterprise Server.
+        var apiUrl = Environment.GetEnvironmentVariable("GITHUB_API_URL");
+        var client = new GitHubClient(
+            new ProductHeaderValue("pr-sentry-action"),
+            string.IsNullOrWhiteSpace(apiUrl) ? GitHubClient.GitHubApiUrl : new Uri(apiUrl))
         {
             Credentials = new Credentials(token)
         };
@@ -74,8 +78,9 @@ public sealed class GitHubService(ILogger<GitHubService> logger)
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to post PR comment to {Owner}/{Repo}#{Pr}", owner, repo, pullRequestNumber.Value);
-            throw;
+            // Pull requests from forks only get a read-only token. The report is already in the
+            // log and the step output, so a missing comment must not decide the build result.
+            logger.LogWarning(ex, "Could not post PR comment to {Owner}/{Repo}#{Pr}", owner, repo, pullRequestNumber.Value);
         }
     }
 

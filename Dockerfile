@@ -1,36 +1,27 @@
 # ──────────────────────────────────────────────────────────────────────────────
 # Build stage
 # ──────────────────────────────────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/sdk:9.0-alpine AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /repo
 
 # Restore dependencies first (leverages Docker layer cache)
-COPY PrSentryAction.slnx ./
 COPY src/PrSentryAction/PrSentryAction.csproj ./src/PrSentryAction/
 RUN dotnet restore src/PrSentryAction/PrSentryAction.csproj
 
-# Copy source and publish
+# Copy source and publish.
+# Do not trim: Octokit serializes through reflection, and trimming breaks PR comments.
 COPY src/ ./src/
 RUN dotnet publish src/PrSentryAction/PrSentryAction.csproj \
     --configuration Release \
     --no-restore \
-    --output /app/publish \
-    --runtime linux-musl-x64 \
-    --self-contained true \
-    -p:PublishSingleFile=true \
-    -p:PublishTrimmed=true
+    --output /app/publish
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Runtime stage – minimal Alpine image
+# Runtime stage
 # ──────────────────────────────────────────────────────────────────────────────
-FROM alpine:3.21 AS runtime
+FROM mcr.microsoft.com/dotnet/runtime:10.0-alpine AS runtime
 WORKDIR /action
 
-# Install minimal CA certificates so Octokit can verify GitHub TLS
-RUN apk add --no-cache ca-certificates
+COPY --from=build /app/publish .
 
-COPY --from=build /app/publish/PrSentryAction ./PrSentryAction
-
-RUN chmod +x ./PrSentryAction
-
-ENTRYPOINT ["/action/PrSentryAction"]
+ENTRYPOINT ["dotnet", "/action/PrSentryAction.dll"]
