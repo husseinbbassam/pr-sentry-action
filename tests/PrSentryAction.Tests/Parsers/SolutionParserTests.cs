@@ -25,6 +25,8 @@ public sealed class SolutionParserLayerDetectionTests
     [InlineData("MyApp.Host", ArchitectureLayer.WebApi)]
     [InlineData("MyApp.Presentation", ArchitectureLayer.WebApi)]
     [InlineData("MyApp.Server", ArchitectureLayer.WebApi)]
+    [InlineData("MyApp.Domain.Tests", ArchitectureLayer.Test)]
+    [InlineData("MyApp.Api.IntegrationTests", ArchitectureLayer.Test)]
     [InlineData("UnknownProject", ArchitectureLayer.Unknown)]
     [InlineData("SomeLibrary", ArchitectureLayer.Unknown)]
     public void DetectLayer_ReturnsExpectedLayer(string projectName, ArchitectureLayer expected)

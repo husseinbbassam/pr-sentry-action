@@ -10,5 +10,6 @@ public enum ArchitectureLayer
     Application,
     Infrastructure,
     Data,
-    WebApi
+    WebApi,
+    Test
 }

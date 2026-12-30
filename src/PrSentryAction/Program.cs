@@ -53,6 +53,13 @@ var github = provider.GetRequiredService<GitHubService>();
 try
 {
     var result = analyzer.Analyze(inputs.SolutionPath);
+
+    if (result.Projects.Count == 0)
+    {
+        logger.LogError("No projects could be read from '{Path}', so nothing was checked.", inputs.SolutionPath);
+        return 1;
+    }
+
     var markdown = formatter.Format(result);
 
     // Write to stdout so the workflow log always shows the summary

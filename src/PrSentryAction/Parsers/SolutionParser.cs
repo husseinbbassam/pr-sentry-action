@@ -10,6 +10,9 @@ namespace PrSentryAction.Parsers;
 /// </summary>
 public sealed class SolutionParser(ILogger<SolutionParser> logger)
 {
+    private static readonly HashSet<string> TestKeywords =
+        new(StringComparer.OrdinalIgnoreCase) { "Test", "Tests", "UnitTests", "IntegrationTests", "Specs" };
+
     private static readonly HashSet<string> DomainKeywords =
         new(StringComparer.OrdinalIgnoreCase) { "Domain" };
 
@@ -82,7 +85,7 @@ public sealed class SolutionParser(ILogger<SolutionParser> logger)
             if (!relativePath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            yield return Path.GetFullPath(Path.Combine(slnDir, relativePath));
+            yield return ResolveProjectPath(slnDir, relativePath);
         }
     }
 
@@ -101,9 +104,16 @@ public sealed class SolutionParser(ILogger<SolutionParser> logger)
             if (!relativePath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            yield return Path.GetFullPath(Path.Combine(slnDir, relativePath));
+            yield return ResolveProjectPath(slnDir, relativePath);
         }
     }
+
+    /// <summary>
+    /// Solution files written by Visual Studio use backslashes, which are not path
+    /// separators on Linux, where the action runs.
+    /// </summary>
+    private static string ResolveProjectPath(string solutionDirectory, string relativePath) =>
+        Path.GetFullPath(Path.Combine(solutionDirectory, relativePath.Replace('\\', '/')));
 
     private static ProjectInfo ParseCsproj(string csprojPath)
     {
@@ -136,6 +146,10 @@ public sealed class SolutionParser(ILogger<SolutionParser> logger)
     {
         // Split on dots and other common separators to check each segment
         var segments = projectName.Split('.', '_', '-');
+
+        // Test projects reference the layer they test, so check for them first:
+        // "MyApp.Domain.Tests" is not part of the Domain layer.
+        if (segments.Any(TestKeywords.Contains)) return ArchitectureLayer.Test;
 
         foreach (var segment in segments)
         {

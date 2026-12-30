@@ -84,6 +84,7 @@ public sealed class MarkdownFormatter
                 ArchitectureLayer.Infrastructure => "🔧",
                 ArchitectureLayer.Data => "🗄️",
                 ArchitectureLayer.WebApi => "🌐",
+                ArchitectureLayer.Test => "🧪",
                 _ => "❓"
             };
             sb.AppendLine($"| `{project.Name}` | {layerIcon} {project.Layer} |");
