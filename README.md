@@ -49,7 +49,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run PR Sentry
-        uses: husseinbbassam/pr-sentry-action@main   # or pin a release tag
+        uses: husseinbbassam/pr-sentry-action@v1.1.0
         with:
           solution-path: MyApp.sln
           strict: 'true'
