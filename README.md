@@ -1,7 +1,7 @@
 # 🏛️ PR Sentry
 
 [![GitHub Action](https://img.shields.io/badge/GitHub%20Action-PR%20Sentry-purple?logo=github)](https://github.com/husseinbbassam/pr-sentry-action)
-[![.NET 9](https://img.shields.io/badge/.NET-9.0-blue?logo=dotnet)](https://dotnet.microsoft.com/)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-blue?logo=dotnet)](https://dotnet.microsoft.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 > A containerized GitHub Action that analyzes your .NET solution's dependency graph
@@ -17,6 +17,10 @@
 - 🌐 **Web/API Boundary Rule** — Prevents your `Web`/`API` project from directly coupling to `Infrastructure` or `Data` layers.
 - 💬 **PR Comments** — Posts (and updates) a rich Markdown report directly on the Pull Request.
 - 🚨 **Strict Mode** — Optionally fail the CI build when violations are found.
+
+If the comment cannot be posted (for example, pull requests from forks get a read-only token),
+the report is still in the step log and the `summary` output, and the step does not fail for it.
+The step does fail when no projects can be read, so a wrong path never passes silently.
 
 ---
 
@@ -45,7 +49,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run PR Sentry
-        uses: husseinbbassam/pr-sentry-action@v1
+        uses: husseinbbassam/pr-sentry-action@main   # or pin a release tag
         with:
           solution-path: MyApp.sln
           strict: 'true'
@@ -107,6 +111,9 @@ senders, etc.) should be registered in the DI container at startup using interfa
 defined in `Application`. This enforces the Dependency Inversion Principle and ensures
 your web layer is not accidentally bypassing the application's use-case layer.
 
+This rule is deliberately strict: it also flags an API project that references `Infrastructure`
+only to register services. Use a separate composition-root project, or leave `strict` off.
+
 **Detected by:** Any project whose name contains `Web`, `API`, `Api`, `Host`, `Presentation`, `Server`, `Mvc`, or `Grpc`.
 
 ---
@@ -122,8 +129,9 @@ PR Sentry detects layers by inspecting project name segments (split on `.`, `_`,
 | 🔧 Infrastructure | `Infrastructure`, `Infra`                                                |
 | 🗄️ Data       | `Data`, `Persistence`, `Repository`, `Repositories`, `Dal`, `Db`, `Database` |
 | 🌐 Web/API     | `Web`, `API`, `Api`, `Host`, `Presentation`, `Server`, `Mvc`, `Grpc`      |
+| 🧪 Test        | `Test`, `Tests`, `UnitTests`, `IntegrationTests`, `Specs` (checked first)    |
 
-Projects that do not match any keyword are reported as `Unknown` and are not subjected to the architecture rules.
+Test projects, and projects that do not match any keyword (reported as `Unknown`), are not subjected to the architecture rules.
 
 ---
 
@@ -190,7 +198,7 @@ docker run --rm \
 
 ### Prerequisites
 
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - [Docker](https://www.docker.com/) (optional, for container testing)
 
 ### Build & Test
@@ -205,7 +213,7 @@ dotnet build
 # Run unit tests
 dotnet test
 
-# Publish self-contained binary
+# Publish
 dotnet publish src/PrSentryAction/PrSentryAction.csproj \
   --configuration Release \
   --output ./publish
